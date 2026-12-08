@@ -19,6 +19,7 @@ The procedure can also be run by hand from any Claude Code session that has this
    For every id it prints: Artifact tool `action: "read"`, same `url`, `path: "<id>"`, then copy the saved file to `R/images/<id>.<ext>`
    (keep the saved file's extension; use `.jpg` / `.png` / `.webp` / `.gif` from its content type if it has none).
 4. **Build** — `python3 -I R/tools/sync/build.py F R --version V --sha256 H`
+   It also writes a lighter WebP copy of each new work image to `R/images/web/` (with Pillow; without it the site uses the original image).
 5. **Verify** — `node R/tools/sync/smoke.cjs R/index.html` must end with `SMOKE OK`.
    If it fails: do **not** commit or push. End with `Sync FAILED (Artifact version V):` followed by the error lines.
 6. **Publish to GitHub** — in `R`: `git add -A`, commit with the message `Sync from Artifact (version V)`, then `git push -u origin main`

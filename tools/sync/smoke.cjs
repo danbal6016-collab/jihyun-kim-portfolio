@@ -8,8 +8,8 @@ try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = requ
   const file = 'file://' + path.resolve(process.argv[2] || 'index.html');
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const errors = [];
-  const check = async (viewport, label) => {
-    const p = await (await b.newContext({ viewport })).newPage();
+  const check = async (viewport, label, touch) => {
+    const p = await (await b.newContext(touch ? { viewport, isMobile: true, hasTouch: true } : { viewport })).newPage();
     await p.route(/^https?:/, r => r.abort());  // fonts are external; everything else must be inside the file
     p.on('pageerror', e => errors.push(label + ' pageerror: ' + e.message));
     p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|net::/.test(m.text())) errors.push(label + ' console: ' + m.text()); });
@@ -29,10 +29,21 @@ try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = requ
     if (s.tabs < 1) errors.push(label + ': works tabs missing');
     if (s.editor) errors.push(label + ': Artifact-only editor leaked into the site');
     if (s.overflow) errors.push(label + ': horizontal overflow');
+    if (touch) {  // a finger swipe must scroll the page, including one that starts on the orb
+      const cdp = await p.context().newCDPSession(p);
+      for (const y0 of [330, 700]) {
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: viewport.width / 2, y: y0 }] });
+        for (let i = 1; i <= 10; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: viewport.width / 2, y: y0 - 25 * i }] }); await p.waitForTimeout(16); }
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await p.waitForTimeout(700);
+      }
+      s.swipedTo = await p.evaluate(() => Math.round(scrollY));
+      if (s.swipedTo < 300) errors.push(label + ': touch swipes do not scroll the page');
+    }
     console.log(label, JSON.stringify(s));
   };
   await check({ width: 1440, height: 900 }, 'desktop');
-  await check({ width: 390, height: 844 }, 'mobile');
+  await check({ width: 390, height: 844 }, 'mobile', true);
   await b.close();
   if (errors.length) { console.error('SMOKE FAILED\n' + errors.join('\n')); process.exit(1); }
   console.log('SMOKE OK');

@@ -7,7 +7,9 @@ Entrepreneur. Creator. Artist. 포트폴리오 웹사이트입니다.
 
 ```
 ├── index.html     사이트 전체 (이 파일 하나면 동작)
-├── images/        작품 이미지
+├── images/        작품 이미지 (원본)
+│   └── web/       사이트에 실제로 쓰이는 가벼운 WebP 사본 (동기화할 때 자동 생성)
+├── vercel.json    작품 이미지 캐시 설정 (재방문 시 다시 받지 않음)
 ├── tools/sync/    Artifact → GitHub 자동 동기화 도구 (배포에는 포함 안 됨)
 └── README.md
 ```
@@ -42,7 +44,7 @@ Artifact의 **Edit works** 버튼으로 추가·수정하면 이 사이트에도
 ]}
 ```
 
-- `cat`(분야): `websites`, `screenplays`, `films`, `shortform`, `awards` 중 하나
+- `cat`(분야): `websites`, `screenplays`, `films`, `shortform`, `uscsummer`, `awards` 중 하나
 - `link`, `image`는 비워둬도 됩니다(`""`). 이미지가 없으면 분야별 실크 질감 이미지가 자동으로 나옵니다.
 - `image`: `https://`로 시작하는 이미지 주소, 또는 `images/` 폴더에 넣은 파일 경로(예: `images/poster.jpg`)
 - 쉼표·따옴표 형식(JSON)이 틀리면 목록이 비어 보이니 주의하세요.

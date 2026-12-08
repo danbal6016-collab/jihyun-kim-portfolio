@@ -48,6 +48,37 @@ if '--list-assets' in args:
 if missing:
     sys.exit('missing work images, fetch these asset ids into images/ first: ' + ' '.join(missing))
 
+
+# ---------- lighter copies for the site: each work image as a WebP at most 1400px across, made once and reused ----------
+def light(rel):
+    orig = ROOT / rel
+    out = images / 'web' / (orig.stem + '.webp')
+    if not out.is_file():
+        try:
+            from PIL import Image
+            with Image.open(orig) as im:
+                im.load()
+                if im.mode == 'P':
+                    im = im.convert('RGBA')
+                alpha = 'A' in im.getbands() and im.getchannel('A').getextrema()[0] < 255
+                im = im.convert('RGBA' if alpha else 'RGB')
+                im.thumbnail((1400, 1400))
+                out.parent.mkdir(exist_ok=True)
+                im.save(out, 'WEBP', quality=80, method=6)
+        except Exception as e:  # no Pillow in this environment, or an image it cannot read: the site keeps the original
+            print('kept the original for', rel, '-', e)
+            return rel
+        if out.stat().st_size >= orig.stat().st_size:
+            out.unlink()
+            return rel
+    return 'images/web/' + out.name
+
+
+for it in works.get('items', []):
+    img = it.get('image') or ''
+    if img.startswith('images/') and img.count('/') == 1 and img.lower().endswith(('.png', '.jpg', '.jpeg')):
+        it['image'] = light(img)
+
 # ---------- CSS: the reset the Artifact viewer supplies, then the page styles without the owner editor ----------
 reset = ('/* base reset (previously supplied by the Artifact viewer) */\n'
          ':root { box-sizing: border-box; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }\n'
