@@ -790,6 +790,12 @@ html.world-on, html.world-on body { overflow: hidden; }
   let ownerView = false, openEditorFor = null;
   const catOf = k => CATS.find(c => c.k === k) || CATS[0];
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  // rows rise in one after another toward explicit end values, with their own CSS opacity transition paused meanwhile,
+  // so every row always ends fully visible however fast or often the tabs are switched
+  const enter = (rows, y, duration) => {
+    rows = [...rows]; gsap.set(rows, { transition: 'none' });
+    gsap.fromTo(rows, { y, opacity: 0 }, { y: 0, opacity: 1, duration, stagger: .06, ease: 'power3.out', clearProps: 'opacity,transform,transition' });
+  };
   function artCanvas(cat, cls) { const cv = el('canvas', cls); requestAnimationFrame(() => paint(cv, tex(catOf(cat).art, catOf(cat).seed))); return cv; }
   function thumbFor(item) {
     if (!item.image) return artCanvas(item.cat, 'thumb');
@@ -812,7 +818,7 @@ html.world-on, html.world-on body { overflow: hidden; }
         gsap.to(listEl, { opacity: 0, y: 10, duration: .35, ease: 'sine.in', overwrite: true, onComplete: () => {
           renderWorks(false);
           gsap.to(listEl, { opacity: 1, y: 0, duration: .8, ease: 'sine.out' });
-          gsap.from(listEl.children, { y: 18, opacity: 0, duration: 1.1, stagger: .06, ease: 'power3.out' });
+          enter(listEl.children, 18, 1.1);
         } });
       });
       tabsEl.append(b);
@@ -850,7 +856,7 @@ html.world-on, html.world-on body { overflow: hidden; }
       bindRow(row, it);
       listEl.append(row);
     });
-    if (animate && motion) gsap.from(listEl.children, { y: 24, opacity: 0, duration: .9, stagger: .06, ease: 'power3.out' });
+    if (animate && motion) enter(listEl.children, 24, .9);
     if (motion) requestAnimationFrame(() => ScrollTrigger.refresh());
   }
 

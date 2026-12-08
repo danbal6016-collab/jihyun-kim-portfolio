@@ -40,6 +40,16 @@ try { ({ chromium } = require('playwright')); } catch (e) { ({ chromium } = requ
       s.swipedTo = await p.evaluate(() => Math.round(scrollY));
       if (s.swipedTo < 300) errors.push(label + ': touch swipes do not scroll the page');
     }
+    // switching works tabs quickly, then waiting: every row of the chosen tab must end fully visible
+    const n = await p.evaluate(() => document.querySelectorAll('#tabs .tab').length);
+    for (const i of [n - 1, 0, n - 1, 1, n - 1]) { await p.evaluate(i => document.querySelectorAll('#tabs .tab')[i].click(), i); await p.waitForTimeout(250); }
+    await p.waitForTimeout(3500);
+    s.tabRows = await p.evaluate(() => {
+      const shown = el => { let o = 1; for (let e = el; e && e !== document.documentElement; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
+      const rows = [...document.querySelectorAll('#wList > *')];
+      return rows.length + ' rows, faded ' + rows.filter(r => shown(r) < .95).length;
+    });
+    if (!/ faded 0$/.test(s.tabRows)) errors.push(label + ': works rows stay faded after switching tabs (' + s.tabRows + ')');
     console.log(label, JSON.stringify(s));
   };
   await check({ width: 1440, height: 900 }, 'desktop');
